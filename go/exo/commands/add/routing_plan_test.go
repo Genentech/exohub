@@ -345,3 +345,21 @@ func TestExplainModifiedUnlockedAnnexUsesActualSize(t *testing.T) {
 		t.Fatalf("hint must evaluate modified content while retaining annex backend: %s", stdout)
 	}
 }
+
+func TestRoutingPlanThroughSymlink(t *testing.T) {
+	root := routingRepo(t)
+	routingWrite(t, root, "data/new.csv", "hello\n")
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(root, link); err != nil {
+		t.Skipf("cannot create symlink: %v", err)
+	}
+	for _, input := range []string{"new.csv", "."} {
+		plan, err := PlanAutoAdd(filepath.Join(link, "data"), []string{input}, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(plan) != 1 || plan[0].Path != "new.csv" {
+			t.Fatalf("plan for %q: %+v", input, plan)
+		}
+	}
+}
