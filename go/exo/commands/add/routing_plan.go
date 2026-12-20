@@ -193,6 +193,12 @@ func PlanAutoAddWithOptions(dir string, paths []string, threshold string, opts P
 	if err != nil {
 		return nil, err
 	}
+	// Match the physical root returned by git rev-parse. Only resolve the
+	// working directory: tracked files may themselves be annex symlinks.
+	cwd, err = filepath.EvalSymlinks(cwd)
+	if err != nil {
+		return nil, err
+	}
 	run := func(args ...string) ([]byte, error) {
 		cmd := exec.Command("git", args...)
 		cmd.Dir = cwd
